@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Model Context Protocol for Civil Engineers</title>
+<style>
+  :root{
+    --bg0:#07131f;
+    --bg1:#0f2a3b;
+    --bg2:#123f52;
+    --panel:#eef7fb;
+    --panel2:#dcecf3;
+    --ink:#10212d;
+    --muted:#537082;
+    --white:#f8fcff;
+    --cyan:#22c7d6;
+    --teal:#3ee0b7;
+    --amber:#ffbe2e;
+    --coral:#ff6b6b;
+    --violet:#7b6df2;
+    --line:rgba(255,255,255,.22);
+    --shadow:0 28px 80px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg0);color:var(--white)}
+  body:before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.38;
+    background:
+      linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:38px 38px;
+    mask-image:radial-gradient(circle at 50% 45%,black,transparent 76%);
+  }
+  body:after{
+    content:"";position:fixed;inset:-20%;pointer-events:none;
+    background:radial-gradient(circle at 15% 15%,rgba(34,199,214,.24),transparent 33%),
+               radial-gradient(circle at 85% 80%,rgba(123,109,242,.20),transparent 38%),
+               radial-gradient(circle at 60% 10%,rgba(255,190,46,.12),transparent 25%);
+  }
+  .deck{position:relative;z-index:1;width:100vw;height:100vh;overflow:hidden}
+  .slide{position:absolute;inset:0;padding:clamp(28px,4vw,56px);display:none;opacity:0;transform:translateX(18px);transition:opacity .35s ease, transform .35s ease}
+  .slide.active{display:block;opacity:1;transform:translateX(0)}
+  .layout{width:100%;height:100%;display:grid;grid-template-columns: 47% 53%;gap:clamp(20px,2.3vw,42px);align-items:stretch}
+  .layout.single{grid-template-columns:1fr;max-width:1240px;margin:auto}
+  .kicker{letter-spacing:.16em;text-transform:uppercase;font-size:clamp(12px,1.1vw,17px);font-weight:900;color:var(--amber);margin-bottom:12px}
+  h1{font-size:clamp(39px,4.5vw,72px);line-height:.98;margin:0 0 24px 0;font-weight:950;letter-spacing:-.055em;max-width:1120px}
+  h2{font-size:clamp(26px,2.55vw,42px);line-height:1.04;margin:0 0 16px 0;font-weight:950;letter-spacing:-.035em;color:var(--white)}
+  p{font-size:clamp(17px,1.35vw,24px);line-height:1.42;color:#c9d8e2;margin:0}
+  .bullets{background:rgba(238,247,251,.08);border:1px solid rgba(255,255,255,.15);border-radius:28px;padding:clamp(20px,2.2vw,34px);box-shadow:var(--shadow);backdrop-filter:blur(12px);margin-top:24px}
+  .bullets ul{margin:0;padding-left:1.1em}
+  .bullets li{font-size:clamp(18px,1.45vw,25px);line-height:1.48;color:#d9e8f1;margin:0 0 16px 0}
+  .bullets li:last-child{margin-bottom:0}
+  .visual{background:linear-gradient(145deg,rgba(238,247,251,.95),rgba(211,230,240,.86));color:var(--ink);border:1px solid rgba(255,255,255,.42);border-radius:34px;box-shadow:var(--shadow);padding:clamp(18px,2vw,32px);height:100%;min-height:0;position:relative;overflow:hidden}
+  .visual.dark{background:linear-gradient(145deg,rgba(15,42,59,.95),rgba(10,22,36,.95));color:var(--white)}
+  .visual h3{font-size:clamp(22px,2vw,34px);margin:0 0 10px 0;line-height:1.05;letter-spacing:-.03em}
+  .visual .explain{font-size:clamp(15px,1.05vw,19px);color:#577385;margin-bottom:18px;line-height:1.35}
+  .dark .explain{color:#c8d7e1}
+  .chip,.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:10px 16px;font-weight:850;background:rgba(16,33,45,.08);border:1px solid rgba(16,33,45,.15);color:var(--ink);font-size:clamp(14px,1vw,18px)}
+  .dark .chip,.dark .pill{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:var(--white)}
+  .nav{position:fixed;z-index:10;bottom:22px;right:28px;display:flex;gap:12px}
+  .nav button,.action-btn{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:var(--white);font-weight:900;border-radius:999px;padding:12px 20px;font-size:16px;cursor:pointer;backdrop-filter:blur(8px)}
+  .nav button:hover,.action-btn:hover{background:rgba(255,255,255,.22)}
+  .nav .prev{display:none}
+  .mini-note{font-size:clamp(14px,1vw,18px);color:#c7d8e5;margin-top:18px}
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .center{display:grid;place-items:center}
+  .hidden{opacity:.22;filter:grayscale(.5)}
+  .good{background:rgba(62,224,183,.16)!important;border-color:rgba(62,224,183,.65)!important}
+  .bad{background:rgba(255,107,107,.18)!important;border-color:rgba(255,107,107,.7)!important}
+
+  /* slide 1 */
+  .locked-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+  .data-source{min-height:118px;background:white;border:2px solid rgba(16,33,45,.12);border-radius:22px;padding:18px;cursor:pointer;position:relative;transition:.25s}
+  .data-source:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(16,33,45,.15)}
+  .data-source strong{font-size:20px;display:block;margin-bottom:8px}
+  .data-source span{color:#597487;font-size:16px;line-height:1.3;display:block}
+  .lock{position:absolute;right:14px;top:14px;font-size:24px}
+  .ai-orb{width:145px;height:145px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff,#bdf9ff 22%,#22c7d6 58%,#0b4054 100%);box-shadow:0 0 42px rgba(34,199,214,.4);display:grid;place-items:center;font-size:54px;margin:4px auto 22px auto;border:6px solid rgba(255,255,255,.65)}
+
+  /* slide 2 request */
+  .request-stage{height:72%;display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:16px;align-items:center;position:relative;margin-top:16px}
+  .stage-card{height:190px;border-radius:26px;background:white;border:1px solid rgba(16,33,45,.13);display:grid;place-items:center;text-align:center;padding:18px;box-shadow:0 12px 30px rgba(16,33,45,.12)}
+  .stage-card .icon{font-size:42px;margin-bottom:10px}
+  .arrow-line{height:5px;background:linear-gradient(90deg,var(--cyan),var(--amber));border-radius:999px;position:relative;opacity:.45}
+  .arrow-line.active{opacity:1;box-shadow:0 0 18px rgba(34,199,214,.45)}
+  .request-token{position:absolute;top:52%;left:9%;width:92px;padding:10px;border-radius:18px;background:var(--amber);color:#142330;font-weight:950;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.2);transition:left .65s ease, transform .65s ease}
+  .request-token.step1{left:45%;transform:translateX(-50%)}
+  .request-token.step2{left:83%;transform:translateX(-50%)}
+  .status-box{min-height:58px;border-radius:18px;background:rgba(16,33,45,.07);padding:14px;margin-top:14px;font-weight:850;color:#254457}
+
+  /* slide 3 permissions */
+  .permission-list{display:grid;gap:12px;margin-top:18px}
+  .perm{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;background:#fff;border:1px solid rgba(16,33,45,.12);border-radius:18px;padding:14px}
+  .perm strong{font-size:18px}.perm small{display:block;color:#678092;margin-top:2px;font-size:14px}
+  .perm button{border:0;border-radius:999px;padding:9px 13px;font-weight:850;cursor:pointer}.allow{background:rgba(62,224,183,.22);color:#075b48}.block{background:rgba(255,107,107,.18);color:#8a2020}
+  .perm-feedback{min-height:44px;margin-top:14px;font-weight:900;color:#10212d;background:rgba(255,190,46,.2);border-radius:16px;padding:12px}
+
+  /* architecture */
+  .arch{height:78%;display:grid;grid-template-columns:1fr 1.2fr 1.1fr;gap:18px;align-items:center;margin-top:8px}
+  .arch-box{border-radius:24px;min-height:210px;padding:18px;background:#fff;border:2px solid rgba(16,33,45,.12);box-shadow:0 12px 28px rgba(16,33,45,.1);cursor:pointer;position:relative}
+  .arch-box h4{font-size:27px;margin:0 0 12px}.arch-box p{font-size:17px;color:#597487}.arch-box.active{border-color:var(--cyan);box-shadow:0 0 0 4px rgba(34,199,214,.16)}
+  .inner-client{margin-top:16px;border:2px dashed rgba(34,199,214,.65);border-radius:18px;padding:12px;background:rgba(34,199,214,.08);font-weight:900}
+  .server-stack{display:grid;gap:10px}.server-mini{padding:12px;border-radius:16px;background:rgba(16,33,45,.08);font-weight:850}
+  .connector-line{height:4px;background:linear-gradient(90deg,var(--cyan),var(--teal));border-radius:999px}
+
+  /* cards */
+  .flip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:24px;height:68%}
+  .flip{perspective:1000px;cursor:pointer}.flip-inner{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}.flip.flipped .flip-inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;border-radius:24px;backface-visibility:hidden;background:#fff;border:1px solid rgba(16,33,45,.12);padding:22px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;box-shadow:0 14px 30px rgba(16,33,45,.12)}
+  .back{transform:rotateY(180deg);background:linear-gradient(145deg,#ffffff,#dff6f8)}
+  .face .big{font-size:44px;margin-bottom:12px}.face h4{font-size:28px;margin:0 0 10px}.face p{font-size:17px;color:#597487}
+
+  /* tool game */
+  .tool-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px}
+  .tool-card{padding:16px;border-radius:20px;background:#fff;border:2px solid rgba(16,33,45,.12);cursor:pointer;min-height:96px}
+  .tool-card strong{font-size:20px}.tool-card span{font-size:15px;color:#657f91;display:block;margin-top:4px}
+  .tool-feedback{margin-top:14px;min-height:58px;padding:14px;border-radius:18px;background:rgba(16,33,45,.07);font-weight:850;color:#243e4f}
+
+  /* resources map */
+  .map{height:70%;border-radius:26px;background:linear-gradient(145deg,#dceff5,#f7fbfd);border:1px solid rgba(16,33,45,.12);position:relative;overflow:hidden;margin-top:16px}
+  .road{position:absolute;background:rgba(16,33,45,.12);border-radius:999px}.r1{width:80%;height:12px;left:8%;top:32%;transform:rotate(15deg)}.r2{width:70%;height:10px;left:15%;top:62%;transform:rotate(-20deg)}.r3{height:80%;width:10px;left:48%;top:8%}
+  .dot{position:absolute;width:34px;height:34px;border-radius:50%;background:var(--cyan);border:5px solid #fff;box-shadow:0 0 0 6px rgba(34,199,214,.22);cursor:pointer}.dot:after{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px solid rgba(34,199,214,.32);animation:pulse 1.8s infinite}@keyframes pulse{to{transform:scale(1.8);opacity:0}}
+  .resource-info{margin-top:14px;min-height:74px;border-radius:18px;background:rgba(16,33,45,.07);padding:14px;color:#253e50;font-weight:850}
+
+  /* prompt builder */
+  .prompt-panel{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}.select-card{background:#fff;border-radius:22px;padding:16px;border:1px solid rgba(16,33,45,.12)}
+  label{font-weight:900;display:block;margin-bottom:8px;color:#223848}select,textarea{width:100%;border-radius:14px;border:1px solid rgba(16,33,45,.22);padding:12px;font-size:16px;background:#f8fcff;color:#10212d}textarea{height:150px;resize:none;font-family:ui-monospace,Consolas,monospace;font-weight:700}
+
+  /* example */
+  .stepper{margin-top:16px}.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px}.step{padding:12px;border-radius:16px;background:rgba(16,33,45,.08);font-weight:900;text-align:center;color:#597487}.step.active{background:rgba(34,199,214,.22);color:#10212d;border:1px solid rgba(34,199,214,.6)}
+  .step-output{min-height:250px;background:#fff;border-radius:24px;border:1px solid rgba(16,33,45,.12);padding:22px;display:grid;place-items:center;text-align:center}.step-output h4{font-size:30px;margin:0 0 12px}.step-output p{color:#526f82;max-width:620px}
+
+  /* security */
+  .approval{background:#fff;border-radius:24px;padding:22px;border:1px solid rgba(16,33,45,.12);margin-top:14px}.approval h4{font-size:28px;margin:0 0 12px}.approval p{color:#597487}.audit{margin-top:14px;background:#0c1c28;color:#d9eef8;border-radius:18px;padding:14px;font-family:ui-monospace,Consolas,monospace;min-height:110px;font-size:15px;line-height:1.55}.approval .row{margin-top:14px}.approval button{border:0;border-radius:14px;padding:12px 16px;font-weight:900;cursor:pointer}
+
+  /* myths */
+  .myth-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:20px}.myth{min-height:118px;background:#fff;border-radius:22px;border:1px solid rgba(16,33,45,.12);padding:18px;cursor:pointer}.myth strong{font-size:20px}.myth p{font-size:16px;color:#607b8c;margin-top:8px;display:none}.myth.open{background:#eaf9f6;border-color:rgba(62,224,183,.7)}.myth.open p{display:block}
+
+  /* checklist */
+  .check-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:20px}.check-card{background:#fff;border-radius:22px;padding:18px;border:1px solid rgba(16,33,45,.12);min-height:170px;cursor:pointer}.check-card h4{font-size:22px;margin:0 0 8px}.check-card p{font-size:15px;color:#5d7789}.check-card.active{background:#fff6dc;border-color:var(--amber)}
+
+  @media(max-width:1100px){.layout{grid-template-columns:1fr;overflow:auto;padding-bottom:80px}.visual{height:auto;min-height:420px}.slide{overflow:auto}.nav{bottom:14px;right:14px}.flip-grid,.check-grid{grid-template-columns:1fr}.arch,.request-stage{grid-template-columns:1fr}.connector-line,.arrow-line{display:none}}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <section class="slide active">
+    <div class="layout">
+      <div>
+        <div class="kicker">The Problem</div>
+        <h1>Why AI Needs Safe Access to Real Engineering Data</h1>
+        <div class="bullets"><ul>
+          <li>A normal AI chat only knows what is typed or uploaded into the conversation.</li>
+          <li>Civil engineering work often depends on live or project-specific data: sensors, reports, schedules, drawings, GIS, and databases.</li>
+          <li>Without a safe connection method, AI may answer using incomplete or outdated information.</li>
+        </ul></div>
+      </div>
+      <div class="visual">
+        <div class="ai-orb">AI</div>
+        <h3>Locked data sources</h3>
+        <p class="explain">Click each source to see why AI cannot safely access it by default.</p>
+        <div class="locked-grid">
+          <div class="data-source" onclick="revealData(this,'Bridge sensors need permissions because they may contain safety-critical live readings.')"><div class="lock">🔒</div><strong>Bridge sensors</strong><span>Live strain and vibration data</span></div>
+          <div class="data-source" onclick="revealData(this,'Project schedules change daily and may include private contractor information.')"><div class="lock">🔒</div><strong>Project schedule</strong><span>Updated construction timeline</span></div>
+          <div class="data-source" onclick="revealData(this,'GIS layers can include restricted parcel, utility, or planning data.')"><div class="lock">🔒</div><strong>GIS map</strong><span>Location and infrastructure layers</span></div>
+          <div class="data-source" onclick="revealData(this,'Inspection reports must be accessed in a controlled and auditable way.')"><div class="lock">🔒</div><strong>Inspection reports</strong><span>Field notes and defect history</span></div>
+        </div>
+        <div id="dataMsg" class="status-box">Click a locked source.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="layout">
+      <div>
+        <div class="kicker">Big Idea</div>
+        <h1>What Is MCP?</h1>
+        <div class="bullets"><ul>
+          <li>MCP stands for <strong>Model Context Protocol</strong>.</li>
+          <li>It is a standard way for AI applications to connect to approved tools and data sources.</li>
+          <li>Think of MCP like a controlled service window: AI can request help, but access is limited and structured.</li>
+        </ul></div>
+      </div>
+      <div class="visual">
+        <h3>MCP as a controlled service window</h3>
+        <p class="explain">This slide shows the simple idea: request, check permission, return approved data.</p>
+        <div class="request-stage">
+          <div class="stage-card"><div><div class="icon">🤖</div><strong>AI asks</strong><p>“Get bridge B-17 data.”</p></div></div>
+          <div class="arrow-line" id="lineA"></div>
+          <div class="stage-card"><div><div class="icon">🛂</div><strong>MCP checks</strong><p>Is this request allowed?</p></div></div>
+          <div class="arrow-line" id="lineB"></div>
+          <div class="stage-card"><div><div class="icon">🏗️</div><strong>System returns</strong><p>Approved data only.</p></div></div>
+          <div class="request-token" id="reqToken">Request</div>
+        </div>
+        <button class="action-btn" onclick="moveRequest()">Run request flow</button>
+        <div id="reqStatus" class="status-box">Press the button to start.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="layout">
+      <div>
+        <div class="kicker">Analogy</div>
+        <h1>MCP Is Like a Lab Assistant with Permission Rules</h1>
+        <div class="bullets"><ul>
+          <li>The AI is like a lab assistant: helpful, fast, but not trusted with every tool.</li>
+          <li>MCP defines which tools, data, and templates the assistant is allowed to use.</li>
+          <li>The engineer remains responsible for checking results and making decisions.</li>
+        </ul></div>
+      </div>
+      <div class="visual">
+        <h3>Which AI requests should be allowed?</h3>
+        <p class="explain">Click Allow or Block. The goal is controlled access, not unlimited access.</p>
+        <div class="permission-list">
+          <div class="perm"><div><strong>Read concrete test results</strong><small>Low-risk read-only data access</small></div><button class="allow" onclick="perm(this,true)">Allow</button><button class="block" onclick="perm(this,false)">Block</button></div>
+          <div class="perm"><div><strong>Delete old project files</strong><small>Dangerous write action</small></div><button class="allow" onclick="perm(this,false)">Allow</button><button class="block" onclick="perm(this,true)">Block</button></div>
+          <div class="perm"><div><strong>Summarize soil report</strong><small>Useful document-reading task</small></div><button class="allow" onclick="perm(this,true)">Allow</button><button class="block" onclick="perm(this,false)">Block</button></div>
+          <div class="perm"><div><strong>Approve final design</strong><small>Professional engineering decision</small></div><button class="allow" onclick="perm(this,false)">Allow</button><button class="block" onclick="perm(this,true)">Block</button></div>
+        </div>
+        <div id="permFeedback" class="perm-feedback">Try one request.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="layout">
+      <div>
+        <div class="kicker">Architecture</div>
+        <h1>MCP Architecture: Host, Client, and Server</h1>
+        <div class="bullets"><ul>
+          <li><strong>Host:</strong> the AI application the engineer uses, such as a chat app, IDE, or dashboard.</li>
+          <li><strong>Client:</strong> the connector inside the host that talks to one MCP server.</li>
+          <li><strong>Server:</strong> the external system that exposes approved tools, resources, or prompts.</li>
+        </ul></div>
+      </div>
+      <div class="visual">
+        <h3>Click each part of the architecture</h3>
+        <p class="explain">The client is not usually the human. It is the connector inside the AI app.</p>
+        <div class="arch">
+          <div class="arch-box" onclick="archInfo(this,'Host = the user-facing AI app. Example: an engineering dashboard with an AI assistant.')"><h4>Host</h4><p>AI app used by the engineer</p><div class="inner-client">contains MCP Client</div></div>
+          <div class="connector-line"></div>
+          <div class="arch-box" onclick="archInfo(this,'Server = external system exposing approved capabilities. Example: bridge sensor database or document repository.')"><h4>MCP Server</h4><div class="server-stack"><div class="server-mini">Sensor database</div><div class="server-mini">Inspection reports</div><div class="server-mini">GIS service</div><div class="server-mini">Schedule system</div></div></div>
+        </div>
+        <div id="archMsg" class="status-box">Click Host or Server.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="layout single">
+      <div>
+        <div class="kicker">Core Building Blocks</div>
+        <h1>Three Things an MCP Server Can Offer</h1>
+        <p>Click each card. For beginners, remember: <strong>tools do actions, resources provide data, prompts provide reusable instructions.</strong></p>
+        <div class="flip-grid">
+          <div class="flip" onclick="this.classList.toggle('flipped')"><div class="flip-inner"><div class="face"><div class="big">🛠️</div><h4>Tools</h4><p>Actions AI can request</p></div><div class="face back"><h4>Example</h4><p><strong>calculate_average_traffic()</strong><br>Calculate average traffic volume from approved data.</p></div></div></div>
+          <div class="flip" onclick="this.classList.toggle('flipped')"><div class="flip-inner"><div class="face"><div class="big">🗂️</div><h4>Resources</h4><p>Data AI can read</p></div><div class="face back"><h4>Example</h4><p><strong>sensor://bridge/B17/strain</strong><br>Latest approved strain reading for Bridge B-17.</p></div></div></div>
+          <div class="flip" onclick="this.classList.toggle('flipped')"><div class="flip-inner"><div class="face"><div class="big">📝</div><h4>Prompts</h4><p>Reusable task templates</p></div><div class="face back"><h4>Example</h4><p><strong>summarize_inspection_report</strong><br>Use fixed fields: defect, location, severity, evidence, action.</p></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="layout">
+      <div>
+        <div class="kicker">Tools</div>
+        <h1>Tools: Safe Actions AI Can Request</h1>
+        <div class="bullets"><ul>
+          <li>A tool is an approved action exposed by an MCP server.</li>
+          <li>Examples: get latest sensor reading, calculate average traffic volume, check permit status, or search project documents.</li>
+          <li>Good tool design limits what AI can do and makes the output easy to verify.</li>
+        </ul></div>
+      </div>
+      <div class="visual">
+        <h3>Choose tools that are safe to expose</h3>
+        <p class="explain">Click each card. Safe tools should be narrow, readable, and auditable.</p>
+        <div class="tool-grid">
+          <div class="tool-card" onclick="toolPick(this,true,'Good. Reading one approved sensor value is a narrow and useful action.')"><strong>get_sensor_reading</strong><span>Read one bridge sensor value.</span></div>
+          <div class="tool-card" onclick="toolPick(this,true,'Good. Calculating an average is useful and easy to verify.')"><strong>calculate_traffic_average</strong><span>Compute average daily traffic.</span></div>
+          <div class="tool-card" onclick="toolPick(this,false,'Risky. Changing a safety threshold should not be exposed without strict review.')"><strong>change_safety_threshold</strong><span>Modify alert limits.</span></div>
+          <div class="tool-card" onclick="toolPick(this,false,'Risky. Deleting files is too dangerous for a basic AI tool.')"><strong>delete_project_files</strong><span>Remove old documents.</span></div>
+        </div>
+        <div id="toolFeedback" class="tool-feedback">Pick a tool to discuss whether it is safe.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="layout">
+      <div>
+        <div class="kicker">Resources</div>
+        <h1>Resources: Engineering Data AI Can Read</h1>
+        <div class="bullets"><ul>
+          <li>A resource is data made available by an MCP server.</li>
+          <li>Examples: inspection reports, sensor readings, GIS layers, project schedules, soil reports, and drawing metadata.</li>
+          <li>Resources should have clear names, formats, and access rules.</li>
+        </ul></div>
+      </div>
+      <div class="visual">
+        <h3>City infrastructure data map</h3>
+        <p class="explain">Click a pulsing data layer to see what kind of MCP resource it could be.</p>
+        <div class="map">
+          <div class="road r1"></div><div class="road r2"></div><div class="road r3"></div>
+          <div class="dot" style="left:28%;top:26%" onclick="resInfo('Bridge sensors','sensor://bridge/B17/strain — live or recent structural sensor readings with access rules.')"></div>
+          <div class="dot" style="left:64%;top:39%;background:var(--amber)" onclick="resInfo('Traffic counts','traffic://corridor/main/volume — traffic volume records used for planning.')"></div>
+          <div class="dot" style="left:42%;top:70%;background:var(--teal)" onclick="resInfo('Soil report','docs://geotech/siteA/report — approved geotechnical report for a project site.')"></div>
+          <div class="dot" style="left:76%;top:68%;background:var(--violet)" onclick="resInfo('Project schedule','schedule://project/road-widening/current — latest approved schedule data.')"></div>
+        </div>
+        <div id="resourceInfo" class="resource-info">Choose a data layer.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="layout">
+      <div>
+        <div class="kicker">Prompts</div>
+        <h1>Prompts: Reusable Task Templates</h1>
+        <div class="bullets"><ul>
+          <li>A prompt is a pre-designed instruction template that helps the AI perform a task consistently.</li>
+          <li>Example: summarize an inspection report using fixed fields: defect, location, severity, evidence, and recommended follow-up.</li>
+          <li>Templates reduce variation and make AI outputs easier to compare.</li>
+        </ul></div>
+      </div>
+      <div class="visual">
+        <h3>Build a standard inspection prompt</h3>
+        <p class="explain">This shows why prompt templates are useful: every report is summarized in the same structure.</p>
+        <div class="prompt-panel">
+          <div class="select-card">
+            <label>Structure</label><select id="structure" onchange="buildPrompt()"><option>Bridge B-17</option><option>Retaining Wall R-4</option><option>Parking Garage P-2</option></select>
+            <label style="margin-top:12px">Data source</label><select id="datatype" onchange="buildPrompt()"><option>inspection report</option><option>sensor alert</option><option>maintenance log</option></select>
+            <label style="margin-top:12px">Output style</label><select id="fields" onchange="buildPrompt()"><option>defect, location, severity, evidence, action</option><option>issue, cause, risk, next step</option><option>summary, missing data, reviewer questions</option></select>
+          </div>
+          <div class="select-card"><label>Generated template</label><textarea id="promptBox" readonly></textarea></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="layout">
+      <div>
+        <div class="kicker">Worked Example</div>
+        <h1>Example: AI Reviews a Bridge Sensor Alert</h1>
+        <div class="bullets"><ul>
+          <li>Problem: a bridge vibration sensor reports a value higher than normal.</li>
+          <li>MCP resource: latest sensor readings and recent inspection notes.</li>
+          <li>MCP tool: calculate whether the reading is outside the normal range.</li>
+          <li>Output: AI prepares a short alert summary for the engineer to review.</li>
+        </ul></div>
+      </div>
+      <div class="visual">
+        <h3>Step-through simulation</h3>
+        <p class="explain"><strong>What this tells us:</strong> AI does not declare the bridge safe. It gathers approved data, runs a simple check, and prepares a review note for the engineer.</p>
+        <div class="stepper">
+          <div class="steps"><div class="step active">Alert</div><div class="step">Request</div><div class="step">Read</div><div class="step">Calculate</div><div class="step">Review</div></div>
+          <div id="stepOutput" class="step-output"><div><h4>Sensor alert received</h4><p>Bridge B-17 vibration value is above its usual morning range.</p></div></div>
+          <button class="action-btn" style="margin-top:14px;color:#10212d;background:#ffbe2e" onclick="nextExampleStep()">Next example step</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="layout">
+      <div>
+        <div class="kicker">Security and Control</div>
+        <h1>Who Controls Access?</h1>
+        <div class="bullets"><ul>
+          <li>The AI should only use approved servers, tools, and resources.</li>
+          <li>Sensitive data needs authentication, permissions, and logging.</li>
+          <li>Human review is required for safety-critical engineering decisions.</li>
+        </ul></div>
+      </div>
+      <div class="visual">
+        <h3>Approval dialog and audit log</h3>
+        <p class="explain"><strong>What this tells us:</strong> MCP gives structure, but real safety also needs permissions, logs, and human review.</p>
+        <div class="approval">
+          <h4>AI requests access</h4>
+          <p id="approvalReq">Read strain readings for Bridge B-17?</p>
+          <div class="row"><button class="allow" onclick="audit('APPROVED: Read strain readings for Bridge B-17')">Allow</button><button class="block" onclick="audit('DENIED: Read strain readings for Bridge B-17')">Deny</button><button onclick="newRequest()">New request</button></div>
+        </div>
+        <div id="auditLog" class="audit">Audit log ready...</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="layout">
+      <div>
+        <div class="kicker">Limitations</div>
+        <h1>What MCP Does Not Solve by Itself</h1>
+        <div class="bullets"><ul>
+          <li>MCP connects AI to tools and data, but it does not guarantee that the AI's reasoning is correct.</li>
+          <li>Bad tool design, weak permissions, or misleading data can still create risk.</li>
+          <li>Engineers still need validation, domain knowledge, and final judgment.</li>
+        </ul></div>
+      </div>
+      <div class="visual">
+        <h3>Myth versus fact</h3>
+        <p class="explain">Click each myth to reveal the correction.</p>
+        <div class="myth-grid">
+          <div class="myth" onclick="this.classList.toggle('open')"><strong>Myth: MCP makes AI always correct.</strong><p>Fact: MCP connects AI to data and tools. It does not guarantee correct reasoning.</p></div>
+          <div class="myth" onclick="this.classList.toggle('open')"><strong>Myth: MCP replaces engineers.</strong><p>Fact: Engineers still verify outputs and make safety-critical decisions.</p></div>
+          <div class="myth" onclick="this.classList.toggle('open')"><strong>Myth: Any tool is safe if exposed through MCP.</strong><p>Fact: Poorly designed tools can still create risk. Keep tools narrow and auditable.</p></div>
+          <div class="myth" onclick="this.classList.toggle('open')"><strong>Myth: Logging is optional.</strong><p>Fact: Logs are important for review, debugging, and accountability.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="layout single">
+      <div>
+        <div class="kicker">Takeaway</div>
+        <h1>MCP Mental Model for Civil Engineers</h1>
+        <p>MCP is a controlled connection layer between an AI application and external engineering systems. Click each card to review the mental model.</p>
+        <div class="check-grid">
+          <div class="check-card" onclick="this.classList.toggle('active')"><h4>1. Host</h4><p>The AI app the engineer uses.</p></div>
+          <div class="check-card" onclick="this.classList.toggle('active')"><h4>2. Client</h4><p>The connector inside the host.</p></div>
+          <div class="check-card" onclick="this.classList.toggle('active')"><h4>3. Tools</h4><p>Safe actions AI can request.</p></div>
+          <div class="check-card" onclick="this.classList.toggle('active')"><h4>4. Resources</h4><p>Approved data and context AI can read.</p></div>
+          <div class="check-card" onclick="this.classList.toggle('active')"><h4>5. Human Review</h4><p>Engineers verify and decide.</p></div>
+        </div>
+        <div class="bullets" style="margin-top:26px"><ul>
+          <li>Use MCP when AI needs controlled access to real project data or tools.</li>
+          <li>Keep access narrow, logged, and easy to verify.</li>
+          <li>Never treat MCP as a replacement for engineering judgment.</li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<div class="nav"><button class="prev" id="prevBtn" onclick="prevSlide()">← Previous</button><button id="nextBtn" onclick="nextSlide()">Next →</button></div>
+<script>
+let current=0;const slides=[...document.querySelectorAll('.slide')];const prevBtn=document.getElementById('prevBtn');const nextBtn=document.getElementById('nextBtn');
+function show(i){slides[current].classList.remove('active');current=Math.max(0,Math.min(slides.length-1,i));slides[current].classList.add('active');prevBtn.style.display=current===0?'none':'inline-flex';nextBtn.textContent=current===slides.length-1?'Restart':'Next →';}
+function nextSlide(){if(current===slides.length-1)show(0);else show(current+1)}function prevSlide(){show(current-1)}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')nextSlide();if(e.key==='ArrowLeft')prevSlide();});
+function revealData(el,msg){document.querySelectorAll('.data-source').forEach(x=>x.classList.remove('good'));el.classList.add('good');el.querySelector('.lock').textContent='🔐';document.getElementById('dataMsg').textContent=msg;}
+let reqStep=0;function moveRequest(){reqStep=(reqStep+1)%3;const t=document.getElementById('reqToken'),a=document.getElementById('lineA'),b=document.getElementById('lineB'),s=document.getElementById('reqStatus');t.className='request-token '+(reqStep===1?'step1':reqStep===2?'step2':'');a.classList.toggle('active',reqStep>=1);b.classList.toggle('active',reqStep>=2);s.textContent=reqStep===0?'AI prepares a request.':reqStep===1?'MCP checks whether this request is allowed.':'Approved information returns from the engineering system.';}
+function perm(btn,correct){const row=btn.closest('.perm');row.classList.remove('good','bad');row.classList.add(correct?'good':'bad');document.getElementById('permFeedback').textContent=correct?'Correct. This decision keeps access controlled.':'Not ideal. In safety-critical workflows, avoid broad or dangerous permissions.';}
+function archInfo(el,msg){document.querySelectorAll('.arch-box').forEach(x=>x.classList.remove('active'));el.classList.add('active');document.getElementById('archMsg').textContent=msg;}
+function toolPick(el,safe,msg){el.classList.remove('good','bad');el.classList.add(safe?'good':'bad');document.getElementById('toolFeedback').textContent=msg;}
+function resInfo(title,msg){document.getElementById('resourceInfo').innerHTML='<strong>'+title+':</strong> '+msg;}
+function buildPrompt(){const s=document.getElementById('structure').value,d=document.getElementById('datatype').value,f=document.getElementById('fields').value;document.getElementById('promptBox').value='Summarize the '+d+' for '+s+'.\n\nUse these fields only:\n'+f+'\n\nInclude evidence from the source and list any missing information.';} buildPrompt();
+const ex=[['Sensor alert received','Bridge B-17 vibration value is above its usual morning range.'],['AI requests approved context','The host uses MCP to request recent sensor readings and inspection notes.'],['MCP server returns data','Only approved readings and notes are returned to the AI application.'],['Tool checks threshold','The AI requests a calculation: is the reading outside the normal range?'],['Engineer review summary','The AI prepares a short note: value, threshold, evidence, missing data, and recommended review.']];let exStep=0;function nextExampleStep(){exStep=(exStep+1)%ex.length;document.querySelectorAll('.step').forEach((x,i)=>x.classList.toggle('active',i===exStep));document.getElementById('stepOutput').innerHTML='<div><h4>'+ex[exStep][0]+'</h4><p>'+ex[exStep][1]+'</p></div>';}
+let auditNum=0;const reqs=['Read strain readings for Bridge B-17?','Search inspection reports for deck cracks?','Change the vibration safety threshold?','Summarize soil report for Site A?'];function audit(msg){auditNum++;const log=document.getElementById('auditLog');log.innerHTML='['+new Date().toLocaleTimeString()+'] '+msg+'<br>'+log.innerHTML;}function newRequest(){document.getElementById('approvalReq').textContent=reqs[Math.floor(Math.random()*reqs.length)];}
+</script>
+</body>
+</html>
