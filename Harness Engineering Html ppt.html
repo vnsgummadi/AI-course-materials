@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harness Engineering | AI for Civil Engineers</title>
+  <style>
+    :root{
+      --bg:#07111f; --panel:rgba(255,255,255,.08); --panel2:rgba(255,255,255,.13);
+      --text:#f6f8fb; --muted:#c4cfdd; --accent:#ffb703; --blue:#31c6ff;
+      --good:#42d392; --bad:#ff5c7a; --line:rgba(255,255,255,.22);
+      --shadow:0 20px 50px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);background:radial-gradient(circle at top left,#123c69 0,transparent 34%),radial-gradient(circle at bottom right,#2b1f4f 0,transparent 28%),var(--bg)}
+    button,input,textarea{font:inherit}
+    .deck{width:100vw;height:100vh;position:relative;overflow:hidden}
+    .slide{position:absolute;inset:0;padding:3.8vh 5vw 8.2vh;display:grid;grid-template-rows:auto minmax(0,1fr);gap:2.2vh;opacity:0;transform:translateX(40px) scale(.99);pointer-events:none;transition:opacity .35s ease,transform .35s ease;overflow:hidden}
+    .slide.active{opacity:1;transform:translateX(0) scale(1);pointer-events:auto}
+    .kicker{color:var(--accent);font-weight:900;letter-spacing:.09em;text-transform:uppercase;font-size:clamp(12px,1.65vh,18px);margin-bottom:.7vh}
+    h1,h2,h3,p{margin:0}
+    h1{font-size:clamp(42px,7.1vh,74px);line-height:1.02;letter-spacing:-.04em;max-width:1050px}
+    h2{font-size:clamp(38px,6.5vh,68px);line-height:1.04;letter-spacing:-.035em;max-width:1050px}
+    h3{font-size:clamp(20px,3vh,32px);line-height:1.1;margin-bottom:1vh}
+    p,li{font-size:clamp(16px,2.25vh,25px);line-height:1.34;color:var(--muted)}
+    .mini{font-size:clamp(13px,1.85vh,18px);color:var(--muted);line-height:1.35}
+    ul{margin:0;padding-left:1.3em}.bullets li{margin:.55em 0}
+    .content{min-height:0;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:3vw;align-items:stretch}
+    .content.wide{grid-template-columns:1fr}.content.three{grid-template-columns:.82fr 1.18fr}
+    .bullets,.visual,.box{border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);backdrop-filter:blur(12px)}
+    .bullets{border-radius:26px;padding:clamp(18px,3vh,30px);align-self:center;max-height:100%;overflow:hidden}
+    .visual{position:relative;border-radius:32px;padding:clamp(18px,3vh,30px);overflow:hidden;min-height:0;height:100%;background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.045))}
+    .visual::before{content:"";position:absolute;inset:-45%;background:radial-gradient(circle,rgba(49,198,255,.14),transparent 44%);animation:breathe 7s ease-in-out infinite alternate;pointer-events:none}@keyframes breathe{from{transform:translate(-3%,-3%) scale(1)}to{transform:translate(5%,4%) scale(1.12)}}
+    .box{position:relative;z-index:1;border-radius:22px;padding:clamp(14px,2.2vh,24px);background:rgba(7,17,31,.58)}
+    .row{display:flex;gap:1.3vw;align-items:center;justify-content:center;flex-wrap:wrap;position:relative;z-index:1}.stack{display:flex;flex-direction:column;gap:1.6vh;position:relative;z-index:1}.columns{display:grid;grid-template-columns:1fr 1fr;gap:1.5vw;position:relative;z-index:1}.columns.threecol{grid-template-columns:1fr 1fr 1fr}.center{text-align:center}.muted{color:var(--muted)}
+    .pill,.chip{display:inline-flex;align-items:center;justify-content:center;padding:.85vh 1.1vw;border-radius:999px;background:rgba(255,255,255,.11);border:1px solid var(--line);color:var(--text);font-weight:800;line-height:1.1}.pill{margin:.25vh}.chip{cursor:grab;margin:.35vh}.chip:active{cursor:grabbing}.chip.correct{outline:3px solid var(--good)}.chip.wrong{outline:3px solid var(--bad)}
+    .clickable{cursor:pointer;user-select:none;transition:transform .18s ease,background .18s ease}.clickable:hover{transform:translateY(-2px);background:rgba(255,255,255,.16)}
+    .hidden-point{opacity:.22;filter:blur(1.3px);transition:all .25s ease}.hidden-point.revealed{opacity:1;filter:none;color:var(--bad)}
+    .arrow{font-size:clamp(26px,4vh,42px);color:var(--accent);font-weight:900}.bigicon{font-size:clamp(38px,6vh,62px);line-height:1}.status{position:relative;z-index:1;padding:1.2vh 1.2vw;border-radius:16px;background:rgba(255,255,255,.11);font-weight:800;color:var(--text)}
+    .nav{position:absolute;bottom:2.2vh;left:5vw;right:5vw;z-index:20;display:flex;justify-content:space-between;pointer-events:none}.nav button{pointer-events:auto;border:1px solid var(--line);background:rgba(255,255,255,.13);color:var(--text);padding:1.1vh 1.5vw;border-radius:999px;cursor:pointer;font-weight:850;box-shadow:0 10px 26px rgba(0,0,0,.22)}.nav button:hover{background:rgba(255,255,255,.21)}
+    .dropzone{min-height:16vh;border:2px dashed rgba(255,255,255,.30);border-radius:22px;padding:1.6vh 1.2vw;background:rgba(255,255,255,.035)}.dropzone.good{border-color:var(--good);background:rgba(66,211,146,.08)}.dropzone.bad{border-color:var(--bad);background:rgba(255,92,122,.08)}
+    .component{min-width:140px;text-align:center}.component.active{outline:3px solid var(--good);background:rgba(66,211,146,.12)}
+    .loop-wrap{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:1.2vh;position:relative;z-index:1}.loop-canvas{position:relative;min-height:42vh;margin-top:.6vh}.loop-node{width:clamp(82px,11vh,112px);height:clamp(82px,11vh,112px);border-radius:50%;display:grid;place-items:center;text-align:center;background:rgba(255,255,255,.11);border:1px solid var(--line);font-weight:900;font-size:clamp(15px,2vh,21px);position:absolute;transition:all .24s ease}.loop-node.current{background:rgba(255,183,3,.28);outline:4px solid var(--accent);transform:scale(1.05)}.loop-node.plan{top:2%;left:50%;transform:translateX(-50%)}.loop-node.act{top:47%;right:6%;transform:translateY(-50%)}.loop-node.observe{bottom:2%;left:50%;transform:translateX(-50%)}.loop-node.adjust{top:47%;left:6%;transform:translateY(-50%)}.loop-node.current.plan{transform:translateX(-50%) scale(1.05)}.loop-node.current.act,.loop-node.current.adjust{transform:translateY(-50%) scale(1.05)}.loop-node.current.observe{transform:translateX(-50%) scale(1.05)}.loop-center{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:min(32vw,260px);min-height:76px;border-radius:26px;display:grid;place-items:center;text-align:center;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--muted);font-weight:900;padding:12px 18px}.loop-text{font-size:clamp(16px,2.2vh,24px);text-align:center;color:var(--text);margin:.6vh 0 0}
+    .tool.correct{outline:3px solid var(--good)}.tool.wrong{outline:3px solid var(--bad)}.timeline-item{opacity:.38;transition:opacity .25s ease,transform .25s ease}.timeline-item.on{opacity:1;transform:translateX(8px);color:var(--good)}
+    table{width:100%;border-collapse:collapse;position:relative;z-index:1;font-size:clamp(13px,2vh,19px)}td,th{border-bottom:1px solid rgba(255,255,255,.18);padding:1.1vh .8vw;text-align:left}th{color:var(--accent)}.bad-cell{cursor:pointer;border-radius:10px}.bad-cell.found{background:rgba(255,92,122,.36);color:#fff}.highlight{background:rgba(255,183,3,.22);border-radius:8px;padding:2px 5px;cursor:pointer;color:#f8f1d0}.highlight.done{background:rgba(66,211,146,.22)}
+    textarea{width:100%;height:18vh;min-height:120px;resize:none;border-radius:18px;border:1px solid var(--line);background:rgba(0,0,0,.30);color:var(--text);padding:1.5vh 1vw;font:clamp(13px,1.8vh,17px) ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.25}input[type=range]{width:100%;height:34px;cursor:pointer;accent-color:var(--accent);position:relative;z-index:5}.meter{height:4.4vh;min-height:28px;background:rgba(255,255,255,.14);border-radius:999px;overflow:hidden;border:1px solid var(--line)}.meter-fill{height:100%;width:20%;background:linear-gradient(90deg,var(--bad),var(--accent),var(--good));transition:width .22s ease}.pipeline-step{opacity:.36;transform:scale(.97);transition:all .26s ease}.pipeline-step.on{opacity:1;transform:scale(1);outline:3px solid var(--blue)}
+    .example-label{font-size:clamp(14px,1.95vh,20px);font-weight:900;color:var(--accent);margin-bottom:.7vh}.small-list li{font-size:clamp(14px,1.9vh,19px);margin:.35em 0}.split{display:grid;grid-template-columns:1fr 1fr;gap:1.5vw}.checkmark{color:var(--good);font-weight:900}.xmark{color:var(--bad);font-weight:900}
+    @media(max-width:950px){body{overflow:hidden}.slide{padding:24px 18px 80px}.content,.content.three{grid-template-columns:1fr;gap:14px}.visual{min-height:0}.columns,.columns.threecol,.split{grid-template-columns:1fr}.bullets li{margin:.35em 0}h1{font-size:38px}h2{font-size:36px}.nav button{padding:10px 14px}.loop-canvas{min-height:330px}}
+  </style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+<section class="slide active">
+  <header><div class="kicker">The Problem</div><h1>Why One-Shot Prompts Fail for Engineering Tasks</h1></header>
+  <div class="content three">
+    <div class="bullets"><ul><li>Engineering tasks need steps: read, calculate, check, revise, and document.</li><li>A single prompt can miss details, assume facts, or skip verification.</li><li>For real work, we need a controlled workflow, not just clever wording.</li></ul></div>
+    <div class="visual stack">
+      <div class="columns">
+        <div class="box clickable" id="oneShot"><h3>One-shot prompt</h3><p class="mini">“Analyze all bridge reports and give priorities.”</p><div class="pill">Fast answer</div><div class="pill hidden-point">Missing data</div><div class="pill hidden-point">Wrong format</div><div class="pill hidden-point">No validation</div></div>
+        <div class="box"><h3>Harness workflow</h3><div class="stack center"><span class="pill">Plan</span><span class="arrow">↓</span><span class="pill">Use tools</span><span class="arrow">↓</span><span class="pill">Check</span><span class="arrow">↓</span><span class="pill">Clean output</span></div></div>
+      </div>
+      <div class="status">Interaction: click the one-shot box to reveal common failure points.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <header><div class="kicker">Mental Model</div><h2>AI as a Skilled Apprentice</h2></header>
+  <div class="content three">
+    <div class="bullets"><ul><li>The LLM is like a smart apprentice: fast and helpful, but not fully reliable.</li><li>The engineer defines the task, checks the work, and makes final decisions.</li><li>The harness is the supervision system around the apprentice.</li></ul></div>
+    <div class="visual stack">
+      <div class="row"><div class="box center"><div class="bigicon">👷</div><h3>Engineer</h3><p class="mini">Defines task + verifies safety</p></div><div class="arrow">⇄</div><div class="box center"><div class="bigicon">🤖</div><h3>AI Apprentice</h3><p class="mini">Drafts, extracts, summarizes</p></div></div>
+      <div class="box"><h3>Sort the tasks</h3><p class="mini">Drag each task to the best role. The slide will mark correct and incorrect choices.</p><div id="taskPool"><span class="chip" draggable="true" data-correct="ai">Summarize reports</span><span class="chip" draggable="true" data-correct="engineer">Approve final design</span><span class="chip" draggable="true" data-correct="ai">Extract defects</span><span class="chip" draggable="true" data-correct="engineer">Verify safety-critical result</span></div></div>
+      <div class="columns"><div class="dropzone" data-zone="ai"><h3>LLM can help</h3></div><div class="dropzone" data-zone="engineer"><h3>Engineer must verify</h3></div></div>
+      <div class="status" id="dragStatus">Correct answers get a green outline. Incorrect answers get red.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <header><div class="kicker">The Solution</div><h2>What Is a Harness?</h2></header>
+  <div class="content three">
+    <div class="bullets"><ul><li>A harness is the workflow that controls how an LLM is used.</li><li>It includes instructions, tools, memory, checks, retries, and human review.</li><li>In engineering terms: the LLM is one worker; the harness manages the work.</li></ul></div>
+    <div class="visual stack">
+      <div class="box"><p class="mini"><b>Simple meaning:</b> a harness turns an LLM from a chat box into a controlled engineering workflow.</p></div>
+      <div class="row"><div class="box component clickable" data-info="Prompt: tells the LLM the task, role, format, and constraints.">Prompt</div><div class="box component clickable" data-info="Tools: connect to PDFs, spreadsheets, calculators, GIS, APIs, and databases.">Tools</div><div class="box component clickable" data-info="Memory: stores workflow state, assumptions, and decisions.">Memory</div></div>
+      <div class="row"><div class="box center" style="min-width:190px"><div class="bigicon">🤖</div><h3>LLM</h3></div></div>
+      <div class="row"><div class="box component clickable" data-info="Validation: checks whether output matches required fields and engineering rules.">Validation</div><div class="box component clickable" data-info="Retries: repair failed output or rerun a step.">Retries</div><div class="box component clickable" data-info="Human review: keeps responsibility with the engineer.">Human Review</div></div>
+      <div class="status" id="componentInfo">Click a harness component to see its job.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <header><div class="kicker">Core Mechanism</div><h2>The Agentic Loop: Think, Act, Check, Improve</h2></header>
+  <div class="content three">
+    <div class="bullets"><ul><li>Plan: decide the next small step.</li><li>Act: call the LLM or use a tool.</li><li>Observe: inspect the result.</li><li>Adjust: retry, revise, or ask a human.</li></ul></div>
+    <div class="visual loop-wrap">
+      <div class="box"><p class="mini"><b>What this tells us:</b> a harness does not trust one answer. It repeats a small work cycle until the output is usable.</p></div>
+      <div class="loop-canvas">
+        <div class="loop-center">Bridge report<br>workflow</div>
+        <div class="loop-node plan current">Plan</div><div class="loop-node act">Act</div><div class="loop-node observe">Observe</div><div class="loop-node adjust">Adjust</div>
+      </div>
+      <div class="stack center"><button class="pill clickable" id="nextLoop">Next loop step</button><p class="loop-text" id="loopText">Plan: choose one small task, such as “extract defect type and location.”</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <header><div class="kicker">Tool Use</div><h2>Giving the LLM Tools to Act</h2></header>
+  <div class="content three">
+    <div class="bullets"><ul><li>A plain LLM only sees what is placed in the conversation.</li><li>A harness can connect it to PDFs, spreadsheets, calculators, GIS, sensors, or APIs.</li><li>Tools help the system use real project data instead of guessing.</li></ul></div>
+    <div class="visual stack">
+      <div class="box"><h3>Pick the best tool</h3><p class="mini">Task: “Find the average compressive strength from 30 concrete cylinder test results.”</p></div>
+      <div class="row"><div class="box tool clickable" data-tool="wrong">GIS Map</div><div class="box tool clickable" data-tool="correct">Spreadsheet + Calculator</div><div class="box tool clickable" data-tool="wrong">Image Generator</div><div class="box tool clickable" data-tool="wrong">Chat Only</div></div>
+      <div class="status" id="toolStatus">Click a tool. For numerical test data, the workflow should use a spreadsheet/calculator.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <header><div class="kicker">Memory</div><h2>Why the System Needs Memory</h2></header>
+  <div class="content three">
+    <div class="bullets"><ul><li>Engineering workflows need state: what was checked, what failed, and what changed.</li><li>A harness stores previous steps, tool outputs, assumptions, and decisions.</li><li>Memory makes long workflows easier to audit, debug, and continue later.</li></ul></div>
+    <div class="visual stack">
+      <div class="box"><h3>Workflow history</h3><p class="mini"><b>What this tells us:</b> the harness keeps a project record, so the AI does not lose track during a long task.</p></div>
+      <div id="timeline" class="stack"><div class="timeline-item pill">1. Report loaded</div><div class="timeline-item pill">2. Defects extracted</div><div class="timeline-item pill">3. Severity checked</div><div class="timeline-item pill">4. Table exported</div><div class="timeline-item pill">5. Reviewer notified</div></div>
+      <button class="pill clickable" id="nextTimeline">Remember next step</button>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <header><div class="kicker">Robustness</div><h2>Handling Errors Gracefully</h2></header>
+  <div class="content three">
+    <div class="bullets"><ul><li>AI workflows can fail because of missing data, wrong format, tool errors, or unsafe assumptions.</li><li>A harness can detect some problems using rules and checks.</li><li>When something fails, it can retry, ask for missing information, or send it to a human reviewer.</li></ul></div>
+    <div class="visual stack">
+      <div class="box"><h3>Find the dangerous AI output</h3><p class="mini"><b>What this tells us:</b> validation checks can catch impossible engineering values before they enter a report.</p></div>
+      <table><tr><th>Defect</th><th>Location</th><th>Crack Width</th><th>Severity</th></tr><tr><td>Deck crack</td><td>Span 2</td><td>0.6 mm</td><td>Low</td></tr><tr><td>Pier crack</td><td>Pier 4</td><td class="bad-cell">25 meters</td><td>Critical</td></tr><tr><td>Joint damage</td><td>Abutment A</td><td>8 mm</td><td>Medium</td></tr></table>
+      <div class="status" id="errorStatus">Click the impossible value. A crack width of 25 meters is not realistic.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <header><div class="kicker">Example</div><h2>Worked Example: From Inspection Note to Table</h2></header>
+  <div class="content three">
+    <div class="bullets"><ul><li>Input: one messy inspection note written in plain English.</li><li>Goal: extract the important fields into a clean table.</li><li>Use: engineers can filter, prioritize, plot, or review the results.</li></ul></div>
+    <div class="visual stack">
+      <div class="box"><p class="mini"><b>What this example shows:</b> the harness turns unstructured text into structured engineering data.</p></div>
+      <div class="box"><div class="example-label">Raw inspection note</div><p class="mini">“Bridge B-17 has a <span class="highlight" data-field="defect" data-value="Deck crack">deck crack</span> near <span class="highlight" data-field="location" data-value="Span 2 north lane">Span 2 north lane</span>. Crack width is <span class="highlight" data-field="size" data-value="8 mm">8 mm</span>. Inspector recommends <span class="highlight" data-field="action" data-value="Repair within 30 days">repair within 30 days</span>.”</p></div>
+      <table><tr><th>Field</th><th>Extracted value</th></tr><tr><td>Defect</td><td id="f_defect">Click phrase above</td></tr><tr><td>Location</td><td id="f_location">Click phrase above</td></tr><tr><td>Size</td><td id="f_size">Click phrase above</td></tr><tr><td>Action</td><td id="f_action">Click phrase above</td></tr></table>
+      <div class="status" id="extractStatus">Click highlighted phrases in the note to fill the table.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <header><div class="kicker">Quality Control</div><h2>Spec-Based Development: Test Before You Trust</h2></header>
+  <div class="content three">
+    <div class="bullets"><ul><li>First define what “acceptable output” means.</li><li>Required fields prevent vague or incomplete AI answers.</li><li>The harness accepts, retries, repairs, or flags the result.</li></ul></div>
+    <div class="visual stack">
+      <div class="box"><p class="mini"><b>What this example shows:</b> the output may look useful, but the harness rejects it if required fields are missing.</p></div>
+      <div class="columns"><div class="box"><h3>Required fields</h3><ul class="small-list"><li>defect_type</li><li>location</li><li>severity</li><li>confidence</li><li>source_sentence</li></ul></div><div class="box"><h3>AI output to check</h3><textarea id="jsonBox">{"defect_type":"Deck crack","location":"Span 2","severity":"High"}</textarea><button class="pill clickable" id="validateJson">Validate output</button><div class="status" id="jsonStatus">Not checked yet. Click validate.</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <header><div class="kicker">Design Principle</div><h2>Harness &gt; Prompt for Complex Tasks</h2></header>
+  <div class="content three">
+    <div class="bullets"><ul><li>Prompts are useful, but they are only one part of the system.</li><li>Complex engineering tasks need tools, memory, checks, retries, and human oversight.</li><li>Better workflow design usually matters more than longer prompt wording.</li></ul></div>
+    <div class="visual stack">
+      <div class="box"><h3>Build the harness</h3><p class="mini"><b>What this tells us:</b> reliability improves as we add workflow structure around the LLM.</p></div>
+      <input id="reliability" type="range" min="0" max="4" step="1" value="0" />
+      <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+      <div class="status" id="reliabilityText">Prompt only: low reliability for complex tasks.</div>
+      <div class="columns threecol"><div class="box center"><span class="xmark">✕</span><p class="mini">Prompt only</p></div><div class="box center"><span class="checkmark">✓</span><p class="mini">Tools + memory</p></div><div class="box center"><span class="checkmark">✓</span><p class="mini">Validation + review</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <header><div class="kicker">Meta</div><h2>How This Deck Was Built</h2></header>
+  <div class="content three">
+    <div class="bullets"><ul><li>Content was drafted with LLM assistance.</li><li>Visual and interaction ideas were generated with AI assistance.</li><li>A script assembled the material into an HTML presentation.</li><li>Human review is still required for accuracy and teaching quality.</li></ul></div>
+    <div class="visual stack">
+      <div class="box"><p class="mini"><b>What this tells us:</b> GenAI can speed up course-material creation, but humans still review the final teaching artifact.</p></div>
+      <div class="row"><div class="box pipeline-step on">Instructor Prompt</div><div class="arrow">→</div><div class="box pipeline-step">LLM Draft</div><div class="arrow">→</div><div class="box pipeline-step">Visual Design</div></div>
+      <div class="row"><div class="box pipeline-step">HTML Assembly</div><div class="arrow">→</div><div class="box pipeline-step">Human Review</div><div class="arrow">→</div><div class="box pipeline-step">Final Deck</div></div>
+      <button class="pill clickable" id="nextPipe">Animate pipeline</button>
+    </div>
+  </div>
+</section>
+
+<div class="nav"><button id="prevBtn">← Previous</button><button id="nextBtn">Next →</button></div>
+</main>
+<script>
+  const slides=[...document.querySelectorAll('.slide')];let current=0;
+  function showSlide(i){current=Math.max(0,Math.min(slides.length-1,i));slides.forEach((s,idx)=>s.classList.toggle('active',idx===current));}
+  document.getElementById('nextBtn').addEventListener('click',()=>showSlide(current+1));
+  document.getElementById('prevBtn').addEventListener('click',()=>showSlide(current-1));
+  document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')showSlide(current+1);if(e.key==='ArrowLeft')showSlide(current-1);});
+  showSlide(0);
+
+  document.getElementById('oneShot').addEventListener('click',()=>document.querySelectorAll('.hidden-point').forEach(p=>p.classList.add('revealed')));
+
+  let dragged=null;
+  document.querySelectorAll('.chip').forEach(chip=>{chip.addEventListener('dragstart',()=>{dragged=chip;});chip.addEventListener('click',()=>{document.getElementById('dragStatus').textContent='Tip: drag this task into one of the two role boxes.';});});
+  document.querySelectorAll('.dropzone').forEach(zone=>{
+    zone.addEventListener('dragover',e=>e.preventDefault());
+    zone.addEventListener('drop',e=>{e.preventDefault();if(!dragged)return;zone.appendChild(dragged);const ok=dragged.dataset.correct===zone.dataset.zone;dragged.classList.remove('correct','wrong');dragged.classList.add(ok?'correct':'wrong');zone.classList.remove('good','bad');zone.classList.add(ok?'good':'bad');document.getElementById('dragStatus').textContent=ok?'Correct. This role assignment is appropriate.':'Not quite. Safety-critical approval and verification must stay with the engineer.';dragged=null;});
+  });
+
+  document.querySelectorAll('.component').forEach(c=>c.addEventListener('click',()=>{document.querySelectorAll('.component').forEach(x=>x.classList.remove('active'));c.classList.add('active');document.getElementById('componentInfo').textContent=c.dataset.info;}));
+
+  const loopTexts=['Plan: choose one small task, such as “extract defect type and location.”','Act: use a PDF reader and the LLM to extract candidate fields.','Observe: check whether all required fields are present and realistic.','Adjust: retry, repair the output, or send uncertain cases to a human reviewer.'];
+  let loopIndex=0;document.getElementById('nextLoop').addEventListener('click',()=>{loopIndex=(loopIndex+1)%4;document.querySelectorAll('.loop-node').forEach((n,i)=>n.classList.toggle('current',i===loopIndex));document.getElementById('loopText').textContent=loopTexts[loopIndex];});
+
+  document.querySelectorAll('.tool').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tool').forEach(x=>x.classList.remove('correct','wrong'));const ok=t.dataset.tool==='correct';t.classList.add(ok?'correct':'wrong');document.getElementById('toolStatus').textContent=ok?'Correct: concrete strength results are tabular numerical data, so a spreadsheet/calculator is appropriate.':'Try again: this task needs numerical calculation from tabular test data.';}));
+
+  let timeIndex=0;document.getElementById('nextTimeline').addEventListener('click',()=>{const items=document.querySelectorAll('.timeline-item');if(timeIndex<items.length){items[timeIndex].classList.add('on');timeIndex++;}else{items.forEach(i=>i.classList.remove('on'));timeIndex=0;}});
+
+  document.querySelector('.bad-cell').addEventListener('click',e=>{e.target.classList.add('found');document.getElementById('errorStatus').textContent='Correct: 25 meters is physically unrealistic for crack width and must be flagged for review.';});
+
+  document.querySelectorAll('.highlight').forEach(h=>h.addEventListener('click',()=>{document.getElementById('f_'+h.dataset.field).textContent=h.dataset.value;h.classList.add('done');document.getElementById('extractStatus').textContent='Good. The raw note is being converted into structured table fields.';}));
+
+  document.getElementById('validateJson').addEventListener('click',()=>{const required=['defect_type','location','severity','confidence','source_sentence'];const status=document.getElementById('jsonStatus');try{const obj=JSON.parse(document.getElementById('jsonBox').value);const missing=required.filter(k=>!(k in obj));if(missing.length){status.textContent='Fail: missing '+missing.join(', ')+'. The harness should retry or flag this.';status.style.background='rgba(255,92,122,.25)';}else{status.textContent='Pass: output includes all required fields.';status.style.background='rgba(66,211,146,.25)';}}catch(err){status.textContent='Fail: invalid JSON format. The harness cannot safely use it.';status.style.background='rgba(255,92,122,.25)';}});
+
+  const reliabilityLabels=['Prompt only: low reliability for complex tasks.','Add tools: the LLM can use project files and calculations.','Add memory: the workflow remembers previous steps and decisions.','Add validation: the system catches missing fields and unrealistic values.','Full harness: tools, memory, validation, retries, and human review.'];
+  const reliability=document.getElementById('reliability');
+  function updateReliability(){const v=Number(reliability.value);document.getElementById('meterFill').style.width=(20+v*20)+'%';document.getElementById('reliabilityText').textContent=reliabilityLabels[v];}
+  reliability.addEventListener('input',updateReliability);reliability.addEventListener('change',updateReliability);updateReliability();
+
+  let pipeIndex=1;document.getElementById('nextPipe').addEventListener('click',()=>{const steps=document.querySelectorAll('.pipeline-step');if(pipeIndex<steps.length){steps[pipeIndex].classList.add('on');pipeIndex++;}else{steps.forEach((s,i)=>s.classList.toggle('on',i===0));pipeIndex=1;}});
+</script>
+</body>
+</html>
