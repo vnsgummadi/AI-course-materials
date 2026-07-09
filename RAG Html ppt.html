@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RAG for Civil Engineers</title>
+<style>
+  :root{
+    --bg1:#07131f; --bg2:#102a36; --ink:#edf7ff; --muted:#b9ccda;
+    --panel:#eaf4f7; --panel2:#ffffff; --dark:#142332; --teal:#26c6da; --green:#4dd4ac;
+    --yellow:#ffbe2e; --red:#ff6f7d; --purple:#7367f0; --line:#91a8b7;
+    --shadow: 0 24px 70px rgba(0,0,0,.28);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Arial, sans-serif;background:#07131f;color:var(--ink);overflow:hidden}
+  body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 15% 10%,rgba(38,198,218,.18),transparent 30%),radial-gradient(circle at 80% 90%,rgba(115,103,240,.22),transparent 35%),linear-gradient(135deg,var(--bg1),#0a1825 52%,#171d38);z-index:-2}
+  body:after{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:56px 56px;z-index:-1}
+  .deck{width:100vw;height:100vh;position:relative}
+  .slide{position:absolute;inset:0;padding:48px 64px 76px;display:none;overflow:hidden}
+  .slide.active{display:block;animation:fade .28s ease-out}
+  @keyframes fade{from{opacity:.3;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .kicker{font-size:18px;letter-spacing:.22em;text-transform:uppercase;color:var(--yellow);font-weight:900;margin-bottom:16px}
+  h1{font-size:58px;line-height:1.02;margin:0 0 22px;font-weight:950;letter-spacing:-.045em;max-width:1120px}
+  h2{font-size:32px;margin:0 0 14px;color:#102333;line-height:1.1}
+  .subtitle{font-size:22px;line-height:1.45;color:var(--muted);max-width:1220px;margin:0 0 28px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center;height:calc(100vh - 210px)}
+  .wide-two{display:grid;grid-template-columns:1.05fr 1.25fr;gap:36px;align-items:center;height:calc(100vh - 210px)}
+  .card-dark{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:34px 40px;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+  .card-light{background:linear-gradient(180deg,#f4fbfd,#dcecf2);color:#102333;border:1px solid rgba(255,255,255,.7);border-radius:34px;padding:30px;box-shadow:var(--shadow)}
+  ul{font-size:25px;line-height:1.55;margin:0;padding-left:30px;color:#d9e8f2}
+  li{margin:14px 0}
+  .mini{font-size:18px;color:#5b7486;line-height:1.35}
+  .note{font-size:20px;color:#d5e7f1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:18px 24px;margin-bottom:20px}
+  .note strong{color:#fff}
+  .nav{position:fixed;right:34px;bottom:24px;display:flex;gap:14px;z-index:50}
+  button{font:inherit;font-weight:850;border:0;cursor:pointer}
+  .nav button{font-size:18px;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.32);border-radius:999px;padding:12px 24px;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+  .nav button:hover{transform:translateY(-1px)}
+  .pill{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:10px 18px;background:#fff;color:#122838;font-weight:850;border:1px solid rgba(0,0,0,.08)}
+  .action{background:linear-gradient(90deg,var(--teal),var(--yellow));color:#07131f;border-radius:999px;padding:12px 22px;margin-top:16px;box-shadow:0 10px 30px rgba(38,198,218,.25)}
+  .feedback{margin-top:16px;padding:14px 18px;border-radius:18px;background:#fff4c4;color:#152331;font-weight:850;min-height:54px;display:flex;align-items:center;line-height:1.25}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .source-card{background:#fff;border-radius:22px;padding:22px;border:2px solid transparent;color:#122838;min-height:136px;transition:.2s}.source-card:hover{transform:translateY(-3px);border-color:var(--teal)}.source-card.active{background:#d9fbf4;border-color:var(--green)}
+  .source-card h3{margin:0 0 8px;font-size:25px}.source-card p{margin:0;color:#5d7484;font-size:19px;line-height:1.35}
+  .answer{border-radius:24px;padding:20px;background:#fff;color:#122838;border:1px solid #d6e1e7}.answer.bad{border-color:#ff9aa5}.answer.good{border-color:#4dd4ac}.stamp{font-size:20px;font-weight:950;margin-top:14px}.bad .stamp{color:#ce3048}.good .stamp{color:#077b5e}
+  .pipeline{display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap}.step{background:#fff;color:#122838;border-radius:24px;padding:18px 20px;min-width:150px;text-align:center;border:2px solid transparent;box-shadow:0 10px 28px rgba(0,0,0,.08);transition:.2s}.step.active{border-color:var(--teal);transform:translateY(-5px);background:#dff9fb}.arrow{font-size:34px;color:var(--yellow);font-weight:950}
+  .binder{background:#f9fdff;color:#102333;border-radius:28px;padding:22px;box-shadow:var(--shadow)}.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.tab{background:#dcebf2;color:#163142;border-radius:999px;padding:10px 16px}.tab.active{background:var(--yellow);color:#07131f}.binder-content{background:white;border-radius:22px;padding:22px;min-height:120px;border:1px solid #d7e5ec;font-size:22px;line-height:1.35}
+  .chunk-box{background:#fff;color:#132735;border-radius:22px;padding:18px;border:2px dashed #b6c8d4;min-height:120px}.chunk{display:inline-block;margin:6px;padding:10px 12px;border-radius:14px;background:#e5f6f8;color:#15303f;font-weight:800}.chunk.selected{background:#fff0b8;border:2px solid var(--yellow)}
+  .map{position:relative;height:470px;background:#eef8fb;border-radius:28px;overflow:hidden;border:1px solid #d8e8ef}.dot{position:absolute;width:130px;height:72px;border-radius:18px;background:#fff;color:#132735;border:2px solid #cfe0e8;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;padding:8px;transition:.5s}.dot.query{background:#143142;color:#fff;border-color:var(--yellow);box-shadow:0 0 0 8px rgba(255,190,46,.2)}.dot.near{background:#dffaf4;border-color:var(--green);transform:scale(1.08)}.dot.far{opacity:.35}
+  .store{background:#edf8fb;border-radius:28px;padding:22px;color:#102333}.store-card{background:#fff;border:1px solid #d9e7ee;border-radius:18px;padding:14px 16px;margin:10px 0;transition:.25s}.store-card.top{background:#dcfbf4;border-color:var(--green);transform:translateX(10px)}
+  .snippet{background:#fff;color:#122838;border-radius:18px;padding:16px;border-left:8px solid #ccdbe3;margin:12px 0}.snippet.active{border-left-color:var(--teal);background:#e2fbff}.table{width:100%;border-collapse:collapse;background:#fff;color:#122838;border-radius:20px;overflow:hidden}.table th,.table td{padding:14px;border-bottom:1px solid #d8e5ec;text-align:left;font-size:18px}.table th{color:#0c4854;background:#e5f7fa}
+  .checklist label{display:block;background:#fff;color:#122838;padding:14px 18px;border-radius:16px;margin:10px 0;font-weight:800}.checklist input{transform:scale(1.25);margin-right:12px}.ready{background:#dffaf4!important;color:#0d604d!important}
+  .flip-card{perspective:1000px;min-height:250px}.flip-inner{position:relative;width:100%;height:250px;transition:transform .55s;transform-style:preserve-3d}.flip-card.flipped .flip-inner{transform:rotateY(180deg)}.flip-front,.flip-back{position:absolute;inset:0;border-radius:24px;background:#fff;color:#122838;padding:22px;backface-visibility:hidden;border:1px solid #d9e6ec}.flip-front h3{font-size:28px;margin:0 0 10px}.flip-front p,.flip-back p{font-size:20px;color:#5e7484;line-height:1.35}.flip-back{transform:rotateY(180deg);background:#e4fbfb}.small-title{font-size:42px}.split-title h1{max-width:760px}
+  @media (max-width:1100px){h1{font-size:44px}.slide{padding:34px 32px 70px}.two,.wide-two{grid-template-columns:1fr;height:auto;gap:20px}.grid3,.grid4{grid-template-columns:1fr}.nav button{font-size:16px;padding:10px 18px}ul{font-size:21px}.card-light,.card-dark{padding:22px}}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide active">
+  <div class="kicker">The Problem</div>
+  <h1>Why AI Answers Cannot Always Be Trusted</h1>
+  <div class="wide-two">
+    <div class="card-dark"><ul><li>AI can sound confident even when the answer is wrong.</li><li>This is called hallucination: the model gives false or unsupported information.</li><li>Civil engineering work needs answers that can be checked against trusted sources.</li></ul></div>
+    <div class="card-light">
+      <h2>Click each answer: supported or risky?</h2><p class="mini">A good engineering answer should point to evidence.</p>
+      <div class="grid2">
+        <div class="answer good" onclick="classifyAnswer(this,'Supported: this answer points to a source that can be checked.')"><b>Answer A</b><p>“The inspection note says Bridge B-17 has an 8 mm deck crack near Span 2.”</p><div class="stamp">Source: Inspection note</div></div>
+        <div class="answer bad" onclick="classifyAnswer(this,'Risky: this sounds confident but gives no real source. It may be hallucinated.')"><b>Answer B</b><p>“ASCE 7-999 says this bridge is automatically safe.”</p><div class="stamp">No source</div></div>
+      </div><div class="feedback" id="ansFeedback">Click an answer to see why source checking matters.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The Problem</div><h1>AI Knowledge Can Be Outdated</h1>
+  <div class="two">
+    <div class="card-dark"><ul><li>An AI model may not know the newest codes, standards, project documents, or research.</li><li>Even if it knows older information, it may miss recent updates.</li><li>Using outdated information in engineering can lead to wrong assumptions.</li></ul></div>
+    <div class="card-light"><h2>Timeline check</h2><p class="mini">Click the timeline items. RAG helps by giving AI the documents it does not already know.</p>
+      <div class="pipeline" style="margin-top:34px">
+        <div class="step" onclick="timeline(this,'Training memory may contain older general information, but it is not enough for current project decisions.')">Model training</div><div class="arrow">→</div>
+        <div class="step" onclick="timeline(this,'New project specs, inspection notes, and code updates must be supplied as documents.')">New documents</div><div class="arrow">→</div>
+        <div class="step" onclick="timeline(this,'RAG retrieves the current document before the AI answers.')">RAG answer</div>
+      </div><div class="feedback" id="timeFeedback">Click a timeline item.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Core Idea</div><h1>What Is RAG?</h1>
+  <p class="subtitle">RAG means <b>retrieve evidence first</b>, then use that evidence to generate an answer.</p>
+  <div class="card-light">
+    <div class="pipeline" id="ragPipe">
+      <div class="step active">1. Ask<br><span class="mini">“Which repairs are urgent?”</span></div><div class="arrow">→</div>
+      <div class="step">2. Retrieve<br><span class="mini">Find inspection snippets</span></div><div class="arrow">→</div>
+      <div class="step">3. Answer<br><span class="mini">Summarize with sources</span></div>
+    </div>
+    <button class="action" onclick="advancePipe('ragPipe','ragFeedback')">Next RAG step</button>
+    <div class="feedback" id="ragFeedback">Step 1: the user asks a civil engineering question.</div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Civil Engineering Analogy</div><h1>RAG Is Like Using a Reference Binder</h1>
+  <div class="two">
+    <div class="card-dark"><ul><li>A normal AI answer is like answering from memory.</li><li>A RAG answer is like checking the project binder before responding.</li><li>The binder may contain specifications, inspection notes, drawings, reports, and standards.</li></ul></div>
+    <div class="binder">
+      <h2>Project reference binder</h2><div class="tabs">
+        <button class="tab active" onclick="tab(this,'Specifications help answer: What does the project require?')">Specs</button>
+        <button class="tab" onclick="tab(this,'Inspection reports help answer: What defects were observed?')">Inspection</button>
+        <button class="tab" onclick="tab(this,'Drawings help answer: Where is the member or structure located?')">Drawings</button>
+        <button class="tab" onclick="tab(this,'Sensor logs help answer: What changed recently?')">Sensor logs</button>
+      </div><div class="binder-content" id="tabContent">Specifications help answer: What does the project require?</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">How It Works</div><h1>Step 1: Break Documents into Chunks</h1>
+  <div class="wide-two">
+    <div class="card-dark"><ul><li>Large documents are divided into smaller text sections called chunks.</li><li>Each chunk should contain one useful idea or section.</li><li>Good chunks make it easier to retrieve the right evidence later.</li></ul></div>
+    <div class="card-light"><h2>Chunk an inspection note</h2><p class="mini">Click the useful pieces of information. A RAG system searches these smaller chunks later.</p>
+      <div class="chunk-box"><span class="chunk" onclick="toggleChunk(this)">Bridge B-17</span><span class="chunk" onclick="toggleChunk(this)">deck crack</span><span class="chunk" onclick="toggleChunk(this)">Span 2 north lane</span><span class="chunk" onclick="toggleChunk(this)">8 mm width</span><span class="chunk" onclick="toggleChunk(this)">repair within 30 days</span><span class="chunk" onclick="toggleChunk(this)">inspector initials</span></div>
+      <div class="feedback">Useful chunks should preserve evidence: defect, location, size, and recommended action.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">How It Works</div><h1>Step 2: Embeddings Search by Meaning</h1>
+  <div class="two">
+    <div class="card-dark"><ul><li>Embeddings convert text into number patterns that represent meaning.</li><li>Similar ideas get similar patterns.</li><li>This helps the system find relevant text even when exact words are different.</li></ul></div>
+    <div class="card-light"><h2>Similarity map</h2><p class="mini">Click a question. Related document chunks move closer.</p>
+      <button class="action" onclick="showSimilarity('settlement')">Question: foundation settlement?</button>
+      <button class="action" onclick="showSimilarity('bridge')">Question: bridge crack?</button>
+      <div class="map" style="margin-top:16px;height:340px">
+        <div class="dot query" style="left:42%;top:40%">Question</div>
+        <div class="dot" data-kind="settlement" style="left:8%;top:12%">Soil report</div>
+        <div class="dot" data-kind="bridge" style="left:67%;top:10%">Inspection note</div>
+        <div class="dot" data-kind="traffic" style="left:14%;top:70%">Traffic count</div>
+        <div class="dot" data-kind="schedule" style="left:68%;top:70%">Schedule</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">How It Works</div><h1>Step 3: Store Chunks in a Vector Store</h1>
+  <div class="two">
+    <div class="card-dark"><ul><li>A vector store keeps document chunks and their embeddings.</li><li>When a question comes in, it finds chunks with similar meaning.</li><li>Think of it as a smart index for engineering documents.</li></ul></div>
+    <div class="store"><h2>Smart engineering document index</h2><p class="mini">Click a sample question and watch relevant chunks rise.</p>
+      <button class="action" onclick="rankStore('crack')">Search: urgent bridge cracking</button>
+      <button class="action" onclick="rankStore('traffic')">Search: average traffic volume</button>
+      <div id="storeCards">
+        <div class="store-card" data-tags="crack bridge urgent">Bridge B-17: 8 mm deck crack, repair within 30 days</div>
+        <div class="store-card" data-tags="traffic volume roadway">Roadway A: hourly traffic volume table</div>
+        <div class="store-card" data-tags="soil foundation settlement">Soil report: soft clay settlement risk</div>
+        <div class="store-card" data-tags="schedule construction delay">Schedule note: girder delivery delayed</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The RAG Cycle</div><h1>Step 4: Retrieve Evidence Before Answering</h1>
+  <div class="card-light">
+    <h2>Question: Which bridge repairs should be prioritized this week?</h2>
+    <p class="mini">Click “Retrieve evidence.” The answer should be based on retrieved snippets, not memory.</p>
+    <button class="action" onclick="retrieveSnippets()">Retrieve evidence</button>
+    <div id="snips" style="margin-top:14px">
+      <div class="snippet">Bridge B-17: deck crack, 8 mm, repair within 30 days.</div>
+      <div class="snippet">Bridge C-04: paint peeling, no structural defect noted.</div>
+      <div class="snippet">Bridge A-11: joint damage causing water leakage, review recommended.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The RAG Cycle</div><h1>Step 5: Generate an Answer with Sources</h1>
+  <div class="two">
+    <div class="card-dark"><ul><li>The AI writes the answer using the retrieved evidence.</li><li>A good RAG answer includes the source or document section used.</li><li>This makes the answer easier to verify.</li></ul></div>
+    <div class="card-light"><h2>Build a sourced answer</h2><p class="mini">Click evidence snippets to include them in the answer.</p>
+      <div class="snippet" onclick="addEvidence('Bridge B-17 should be reviewed first because the inspection note reports an 8 mm deck crack and recommends repair within 30 days.')">Evidence 1: B-17, 8 mm deck crack, repair within 30 days.</div>
+      <div class="snippet" onclick="addEvidence('Bridge A-11 also needs review because joint damage is causing water leakage.')">Evidence 2: A-11, joint damage with water leakage.</div>
+      <div class="feedback" id="builtAnswer">Answer will appear here after you choose evidence.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Worked Example</div><h1>Example: Prioritizing Bridge Inspection Repairs</h1>
+  <div class="card-light"><h2>From inspection notes to a ranked repair table</h2><p class="mini">Click a note to add it to the priority table.</p>
+    <div class="grid3">
+      <div class="snippet" onclick="fillRank(0)">B-17: 8 mm deck crack at Span 2. Repair within 30 days.</div>
+      <div class="snippet" onclick="fillRank(1)">A-11: joint damage causing water leakage. Review this week.</div>
+      <div class="snippet" onclick="fillRank(2)">C-04: paint peeling. Monitor during next routine inspection.</div>
+    </div>
+    <table class="table" style="margin-top:14px"><thead><tr><th>Priority</th><th>Bridge</th><th>Evidence</th><th>Suggested follow-up</th></tr></thead><tbody id="rankBody"><tr><td colspan="4">Click inspection notes to build the table.</td></tr></tbody></table>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Quality Control</div><h1>Good RAG Depends on Good Documents</h1>
+  <div class="two">
+    <div class="card-dark"><ul><li>If the library is missing important documents, the answer may be incomplete.</li><li>If documents are outdated or poorly chunked, retrieval may fail.</li><li>Engineers must check the source, date, and relevance of retrieved evidence.</li></ul></div>
+    <div class="card-light"><h2>Library quality checker</h2><p class="mini">Click each document and decide whether it is safe to use.</p>
+      <div class="source-card" onclick="docFeedback('Trusted: current inspection notes with date, bridge ID, and inspector details.')"><h3>2026 inspection notes</h3><p>Current and labeled.</p></div>
+      <div class="source-card" onclick="docFeedback('Outdated: old specifications may not match the current project requirements.')"><h3>2018 project specs</h3><p>Possibly outdated.</p></div>
+      <div class="source-card" onclick="docFeedback('Risk: missing drawings mean the answer may lack important location context.')"><h3>Missing drawings</h3><p>Important context absent.</p></div>
+      <div class="feedback" id="docFeedback">Select a document.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Limitations</div><h1>RAG Helps, But Engineers Still Verify</h1>
+  <div class="two">
+    <div class="card-dark"><ul><li>RAG reduces hallucination risk, but it does not guarantee correctness.</li><li>It can retrieve the wrong document, miss context, or misunderstand the evidence.</li><li>Safety-critical decisions still require engineering judgment and review.</li></ul></div>
+    <div class="card-light"><h2>Engineer verification checklist</h2><p class="mini">Check every item before treating the answer as ready for engineering review.</p>
+      <div class="checklist" id="checks"><label><input type="checkbox" onchange="checkReady()"> Source is identified</label><label><input type="checkbox" onchange="checkReady()"> Document is current</label><label><input type="checkbox" onchange="checkReady()"> Units and assumptions checked</label><label><input type="checkbox" onchange="checkReady()"> Human engineer reviews final decision</label></div>
+      <div class="feedback" id="readyBox">Not ready yet.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Takeaway</div><h1>RAG Mental Model for Civil Engineers</h1>
+  <p class="subtitle">RAG means: retrieve evidence first, then generate an answer that engineers can verify.</p>
+  <div class="card-light">
+    <div class="pipeline" id="finalPipe">
+      <div class="step">Documents</div><div class="arrow">→</div><div class="step">Chunks</div><div class="arrow">→</div><div class="step">Embeddings</div><div class="arrow">→</div><div class="step">Vector Store</div><div class="arrow">→</div><div class="step">Evidence</div><div class="arrow">→</div><div class="step">AI Answer</div><div class="arrow">→</div><div class="step">Engineer Review</div>
+    </div>
+    <button class="action" onclick="advancePipe('finalPipe','finalFeedback')">Review pipeline step</button>
+    <div class="feedback" id="finalFeedback">Click to review the RAG pipeline.</div>
+  </div>
+</section>
+
+</div>
+<div class="nav"><button onclick="prevSlide()">← Previous</button><button onclick="nextSlide()">Next →</button></div>
+<script>
+let idx=0; const slides=[...document.querySelectorAll('.slide')];
+function show(i){slides[idx].classList.remove('active');idx=(i+slides.length)%slides.length;slides[idx].classList.add('active')}
+function nextSlide(){show(idx+1)} function prevSlide(){show(idx-1)}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')nextSlide(); if(e.key==='ArrowLeft')prevSlide();});
+function classifyAnswer(el,msg){document.querySelectorAll('.answer').forEach(a=>a.style.transform='none');el.style.transform='translateY(-5px)';document.getElementById('ansFeedback').textContent=msg}
+function timeline(el,msg){el.parentElement.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));el.classList.add('active');document.getElementById('timeFeedback').textContent=msg}
+const pipeState={};
+function advancePipe(id,fb){const pipe=document.getElementById(id);const steps=[...pipe.querySelectorAll('.step')];pipeState[id]=(pipeState[id]||0)+1;if(pipeState[id]>=steps.length)pipeState[id]=0;steps.forEach((s,i)=>s.classList.toggle('active',i===pipeState[id]));const msgs={ragPipe:['Step 1: the user asks a civil engineering question.','Step 2: the system retrieves relevant inspection snippets.','Step 3: the AI answers using the retrieved evidence.'],finalPipe:['Documents: trusted project files, reports, logs, and specs.','Chunks: documents are split into useful sections.','Embeddings: chunks become searchable by meaning.','Vector Store: the smart index stores chunks and embeddings.','Evidence: relevant snippets are retrieved for the question.','AI Answer: the model writes using the evidence.','Engineer Review: the final decision remains human-controlled.']};document.getElementById(fb).textContent=msgs[id][pipeState[id]]}
+function tab(el,msg){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');document.getElementById('tabContent').textContent=msg}
+function toggleChunk(el){el.classList.toggle('selected')}
+function showSimilarity(kind){document.querySelectorAll('.dot[data-kind]').forEach(d=>{d.classList.remove('near','far'); if(d.dataset.kind===kind)d.classList.add('near'); else d.classList.add('far')})}
+function rankStore(kind){document.querySelectorAll('.store-card').forEach(c=>{c.classList.remove('top'); if(c.dataset.tags.includes(kind))c.classList.add('top')})}
+function retrieveSnippets(){document.querySelectorAll('#snips .snippet').forEach((s,i)=>setTimeout(()=>s.classList.add('active'),i*180))}
+let evidence=[];function addEvidence(txt){if(!evidence.includes(txt))evidence.push(txt);document.getElementById('builtAnswer').textContent=evidence.join(' ')}
+const rankRows=[['1','B-17','8 mm deck crack at Span 2','Repair planning within 30 days'],['2','A-11','Joint damage with water leakage','Engineer review this week'],['3','C-04','Paint peeling only','Monitor during routine inspection']];let rankChosen=[];function fillRank(i){if(!rankChosen.includes(i))rankChosen.push(i);document.getElementById('rankBody').innerHTML=rankChosen.map(j=>`<tr><td>${rankRows[j][0]}</td><td>${rankRows[j][1]}</td><td>${rankRows[j][2]}</td><td>${rankRows[j][3]}</td></tr>`).join('')}
+function docFeedback(msg){document.getElementById('docFeedback').textContent=msg}
+function checkReady(){const all=[...document.querySelectorAll('#checks input')].every(x=>x.checked);const box=document.getElementById('readyBox');box.textContent=all?'Ready for engineer review, not automatic approval.':'Not ready yet.';box.classList.toggle('ready',all)}
+</script>
+</body>
+</html>
